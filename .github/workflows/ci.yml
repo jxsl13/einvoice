@@ -190,13 +190,24 @@ jobs:
         ' conformance/xrechnung-3.0.2-report.json >/dev/null
 
   test:
-    name: Test
+    # Keep the protected check's historical name; the minimum lane runs the
+    # patched version below, not the version in the legacy check identifier.
+    name: Test (${{ matrix.os }}, ${{ matrix.check-id }})
     runs-on: ${{ matrix.os }}
+    env:
+      GOTOOLCHAIN: local
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        go-version: ['1.26.12', 'stable']
+        lane: [minimum, stable]
+        include:
+          - lane: minimum
+            check-id: '1.26.6'
+            go-version: '1.26.12'
+          - lane: stable
+            check-id: stable
+            go-version: stable
 
     steps:
     - name: Checkout code
@@ -207,6 +218,17 @@ jobs:
       with:
         go-version: ${{ matrix.go-version }}
         cache: true
+
+    - name: Verify the exact minimum Go toolchain
+      if: matrix.lane == 'minimum'
+      shell: bash
+      run: |
+        set -euo pipefail
+        minimum="$(awk '$1 == "go" { print $2 }' go.mod)"
+        test -n "${minimum}"
+        actual="$(go env GOVERSION)"
+        echo "Minimum Go: ${minimum}; installed: ${actual}"
+        test "${actual}" = "go${minimum}"
 
     - name: Download dependencies
       run: go mod download
@@ -221,7 +243,7 @@ jobs:
           xargs go test -v -race -coverprofile=coverage.txt -covermode=atomic
 
     - name: Enforce production-package coverage floor
-      if: matrix.os == 'ubuntu-latest' && matrix.go-version == '1.26.12'
+      if: matrix.os == 'ubuntu-latest' && matrix.lane == 'minimum'
       shell: bash
       run: |
         coverage="$(go tool cover -func=coverage.txt | awk '/^total:/ {gsub(/%/, "", $3); print $3}')"
