@@ -190,10 +190,9 @@ jobs:
         ' conformance/xrechnung-3.0.2-report.json >/dev/null
 
   test:
-    # Keep the protected check's historical name; the minimum lane runs the
-    # patched version below, not the version in the legacy check identifier.
+    # Keep the protected check names independent of the actual runner and Go version.
     name: Test (${{ matrix.os }}, ${{ matrix.check-id }})
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner || matrix.os }}
     env:
       GOTOOLCHAIN: local
     strategy:
@@ -208,6 +207,11 @@ jobs:
           - lane: stable
             check-id: stable
             go-version: stable
+          # Use a separate ARM64 image for the minimum lane; macos-latest
+          # repeatedly cancelled this job before assigning a runner.
+          - os: macos-latest
+            lane: minimum
+            runner: macos-15
 
     steps:
     - name: Checkout code
