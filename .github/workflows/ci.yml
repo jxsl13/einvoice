@@ -207,10 +207,9 @@ jobs:
           - lane: stable
             check-id: stable
             go-version: stable
-          # Use a separate ARM64 image for the minimum lane; macos-latest
-          # repeatedly cancelled this job before assigning a runner.
+          # Pin macOS to the ARM64 image that ran the minimum-lane tests.
+          # macos-latest repeatedly cancelled jobs before any steps ran.
           - os: macos-latest
-            lane: minimum
             runner: macos-15
 
     steps:
